@@ -1,0 +1,259 @@
+local Players = game:GetService("Players")
+local Player = Players.LocalPlayer
+
+local function FindItem(properties)
+    local candidates = {}
+    for _, item in ipairs(workspace:GetDescendants()) do
+        if not item:IsA("MeshPart") and not (item:IsA("BasePart") or item:IsA("UnionOperation")) then continue end
+        local colorDiff = (item.Color.R - properties.Color.R)^2 + 
+                          (item.Color.G - properties.Color.G)^2 + 
+                          (item.Color.B - properties.Color.B)^2
+        if colorDiff <= 0.05 then
+            table.insert(candidates, item)
+        else
+            continue
+        end
+        if properties.Size then
+            local sizeDiff = (item.Size - properties.Size).Magnitude
+            if sizeDiff > 0.5 then 
+                continue 
+            end
+        end
+        if properties.MeshId then
+            local mesh = item:IsA("MeshPart") and item or item:FindFirstChildOfClass("SpecialMesh") or item:FindFirstChildOfClass("Mesh")
+            if not mesh or (item:IsA("MeshPart") and item.MeshId ~= properties.MeshId) or (not item:IsA("MeshPart") and (not mesh or mesh.MeshId ~= properties.MeshId)) then 
+                continue 
+            end
+        end
+        local clickDetector = item:FindFirstChildOfClass("ClickDetector")
+        if properties.HasClickDetector and (not clickDetector or clickDetector.MaxActivationDistance <= 0) then 
+            continue 
+        end
+        return item
+    end
+    return nil
+end
+
+local function TeleportAndClick(part, offset)
+    if not Player.Character or not Player.Character:FindFirstChild("HumanoidRootPart") then
+        return false
+    end
+    Player.Character.HumanoidRootPart.CFrame = part.CFrame * offset
+    local clickDetector = part:FindFirstChildOfClass("ClickDetector")
+    if clickDetector then
+        for i = 1, 3 do
+            fireclickdetector(clickDetector)
+            task.wait(0.3)
+        end
+        return true
+    end
+    return false
+end
+
+local function EquipTool(toolName)
+    local tool = Player.Backpack:FindFirstChild(toolName) or Player.Character:FindFirstChild(toolName)
+    if tool and Player.Character and Player.Character:FindFirstChild("Humanoid") then
+        Player.Character.Humanoid:EquipTool(tool)
+        return true
+    end
+    return false
+end
+
+local function WaitForCharacter()
+    while not Player.Character or not Player.Character:FindFirstChild("HumanoidRootPart") or not Player.Character:FindFirstChild("Humanoid") or Player.Character.Humanoid.Health <= 0 do
+        task.wait(1)
+    end
+end
+
+local function SafeTeleport(targetCFrame)
+    WaitForCharacter()
+    local maxAttempts = 5
+    local attempts = 0
+    local targetPos = targetCFrame.Position
+    while attempts < maxAttempts do
+        Player.Character.HumanoidRootPart.Anchored = true
+        Player.Character.HumanoidRootPart.CFrame = targetCFrame
+        task.wait(0.1)
+        Player.Character.HumanoidRootPart.Anchored = false
+        local currentPos = Player.Character.HumanoidRootPart.Position
+        local distance = (currentPos - targetPos).Magnitude
+        if distance < 2 then
+            return true
+        end
+        attempts = attempts + 1
+        task.wait(0.5)
+    end
+    return false
+end
+
+local function IsChipInInventory()
+    local chip = Player.Backpack:FindFirstChild("Chip") or Player.Character:FindFirstChild("Chip")
+    return chip ~= nil
+end
+
+local function WaitForChipToDisappear(maxWaitTime)
+    local waitTime = 0
+    while IsChipInInventory() and waitTime < maxWaitTime do
+        task.wait(1)
+        waitTime = waitTime + 1
+    end
+    return not IsChipInInventory()
+end
+
+local function Main()
+    WaitForCharacter()
+    local yellowKey = FindItem({
+        Color = Color3.fromRGB(239, 184, 56),
+        Size = Vector3.new(0.7, 1.6, 0.15),
+        MeshId = "rbxassetid://456878024",
+        HasClickDetector = true
+    })
+    if yellowKey then
+        if TeleportAndClick(yellowKey, CFrame.new(0, 2, 0)) then
+            local maxAttempts = 10
+            local attempts = 0
+            task.wait(3)
+            while attempts < maxAttempts do
+                if EquipTool("YellowKey") then
+                    break
+                end
+                attempts = attempts + 1
+                task.wait(1)
+            end
+        end
+    end
+    local doorCFrame = CFrame.new(-133.85516357421875, 49.29134750366211, 612.4454956054688) * CFrame.Angles(0, math.rad(-90), 0)
+    if SafeTeleport(doorCFrame) then
+        EquipTool("YellowKey")
+        for _, clickDetector in ipairs(workspace:GetDescendants()) do
+            if clickDetector:IsA("ClickDetector") and clickDetector.MaxActivationDistance > 0 then
+                local parent = clickDetector.Parent
+                if (parent:IsA("BasePart") or parent:IsA("UnionOperation")) then
+                    local distance = (parent.Position - Vector3.new(-133.85516357421875, 49.29134750366211, 612.4454956054688)).Magnitude
+                    if distance < 10 then
+                        for i = 1, 3 do
+                            fireclickdetector(clickDetector)
+                            task.wait(0.3)
+                        end
+                    end
+                end
+            end
+        end
+    end
+    local glitchKey = nil
+    for i = 1, 5 do
+        glitchKey = FindItem({
+            Color = Color3.fromRGB(0, 255, 0),
+            Size = Vector3.new(1.6062999963760376, 0.10412000119686127, 0.49499499797821045),
+            MeshId = "rbxassetid://17848542337",
+            HasClickDetector = true
+        })
+        if glitchKey then break end
+        task.wait(1)
+    end
+    if not glitchKey then
+        for i = 1, 5 do
+            glitchKey = FindItem({
+                Color = Color3.fromRGB(255, 0, 255),
+                Size = Vector3.new(1.6062999963760376, 0.10412000119686127, 0.49499499797821045),
+                MeshId = "rbxassetid://17848542337",
+                HasClickDetector = true
+            })
+            if glitchKey then break end
+            task.wait(1)
+        end
+    end
+    if glitchKey then
+        if TeleportAndClick(glitchKey, CFrame.new(0, 2, 0)) then
+            local maxAttempts = 10
+            local attempts = 0
+            task.wait(3)
+            while attempts < maxAttempts do
+                if EquipTool("GlitchKey") then
+                    break
+                end
+                attempts = attempts + 1
+                task.wait(1)
+            end
+        end
+    else
+        error()
+    end
+    local teleportPoints = {
+        CFrame.new(-149.45794677734375, 49.71699523925781, 866.69091796875) * CFrame.Angles(0, math.rad(-90), 0),
+        CFrame.new(-181.7931365966797, 49.8923225402832, 895.5664672851562) * CFrame.Angles(0, math.rad(-90), 0),
+        CFrame.new(-149.22271728515625, 49.71699523925781, 927.4049072265625) * CFrame.Angles(0, math.rad(-90), 0),
+        CFrame.new(-115.15951538085938, 49.3663215637207, 897.6376953125) * CFrame.Angles(0, math.rad(-90), 0)
+    }
+    for _, point in ipairs(teleportPoints) do
+        SafeTeleport(point)
+        task.wait(0.5)
+    end
+    local chip = FindItem({
+        Color = Color3.fromRGB(91, 154, 76),
+        Size = Vector3.new(0.6368045210838318, 0.06782636791467667, 0.5792456865310669),
+        MeshId = "rbxassetid://17848548940",
+        HasClickDetector = true
+    })
+    if chip then
+        if TeleportAndClick(chip, CFrame.new(0, 2, 0)) then
+            local maxAttempts = 10
+            local attempts = 0
+            task.wait(3)
+            while attempts < maxAttempts do
+                if EquipTool("Chip") then
+                    break
+                end
+                attempts = attempts + 1
+                task.wait(1)
+            end
+        end
+    end
+    local chipTeleport = CFrame.new(-147.66156005859375, 37.241268157958984, 894.9613647460938) * CFrame.Angles(0, 0, 0)
+    if SafeTeleport(chipTeleport) then
+        local holdTime = tick()
+        while tick() - holdTime < 10 do
+            if not Player.Character or not Player.Character:FindFirstChild("HumanoidRootPart") then
+                WaitForCharacter()
+            end
+            Player.Character.HumanoidRootPart.Anchored = true
+            Player.Character.HumanoidRootPart.CFrame = chipTeleport
+            task.wait(0.1)
+        end
+        Player.Character.HumanoidRootPart.Anchored = false
+    end
+    WaitForChipToDisappear(30)
+    WaitForCharacter()
+    glitchKey = FindItem({
+        Color = Color3.fromRGB(0, 255, 0),
+        Size = Vector3.new(1.6062999963760376, 0.10412000119686127, 0.49499499797821045),
+        MeshId = "rbxassetid://17848542337",
+        HasClickDetector = true
+    })
+    if not glitchKey then
+        glitchKey = FindItem({
+            Color = Color3.fromRGB(255, 0, 255),
+            Size = Vector3.new(1.6062999963760376, 0.10412000119686127, 0.49499499797821045),
+            MeshId = "rbxassetid://17848542337",
+            HasClickDetector = true
+        })
+    end
+    if glitchKey then
+        if TeleportAndClick(glitchKey, CFrame.new(0, 2, 0)) then
+            local maxAttempts = 10
+            local attempts = 0
+            task.wait(3)
+            while attempts < maxAttempts do
+                if EquipTool("GlitchKey") then
+                    break
+                end
+                attempts = attempts + 1
+                task.wait(1)
+            end
+        end
+    end
+    local finalTeleport = CFrame.new(-149.5963592529297, 39.49939727783203, 893.640625) * CFrame.Angles(0, 0, 0)
+    SafeTeleport(finalTeleport)
+end
+
+Main()
